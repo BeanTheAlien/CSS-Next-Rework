@@ -704,6 +704,10 @@ app.all("/format/every", async (req, res) => {
     res.json({ success: true, message: data });
 });
 
+export interface EventDetail {
+    name: string;
+    time: string;
+}
 // event routes
 app.all("/event/all", async (req, res) => {
     const { data, error } = await event.select();
@@ -730,7 +734,7 @@ app.all("/event/named", async (req, res) => {
     res.json({ success: true, message: data });
 });
 app.all("/event/gen", async (req, res) => {
-    const { name, time }: { name: string, time: string } = req.body;
+    const { name, time }: EventDetail = req.body;
     // time should be in ISO 8601 format
     // https://en.wikipedia.org/wiki/ISO_8601
     // YYYY-MM-DDTHH:mm:ssZ
@@ -742,6 +746,20 @@ app.all("/event/gen", async (req, res) => {
     const { error: err } = await event.insert({ name, time });
     if(err) return sverr500(res, err);
     res.status(201).json({ success: true, message: "Created event" });
+});
+app.all("/event/upder", async (req, res) => {
+    const { name, time }: EventDetail = req.body;
+    // time should be in ISO 8601 format
+    // https://en.wikipedia.org/wiki/ISO_8601
+    // YYYY-MM-DDTHH:mm:ssZ
+    // otherwise, throw bad request
+    if(time.length != 20) return res.status(400).json({ success: false, message: `Time of input '${time}' is not ISO 8601 (length '${time.length}' does not match expected length of 20)` });
+    const { data, error } = await event.select().eq("name", name);
+    if(error) return sverr500(res, error);
+    if(!data.length) return res.status(404).json({ success: false, message: "No existing event for name" });
+    const { error: err } = await event.update({ name, time });
+    if(err) return sverr500(res, err);
+    res.status(203).json({ success: true, message: "Updated event" });
 });
 app.all("/event/drop", async (req, res) => {
     const { name }: { name: string } = req.body;

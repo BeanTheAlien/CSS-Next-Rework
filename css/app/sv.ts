@@ -1,6 +1,6 @@
 "use client";
 import { AdvancedNetMap } from "@beanthealien/net";
-import { StyleBoth, StyleColor, StyleImg, WeatherData, FStyleGuide, OnlyRouteTo } from "./server/server";
+import { StyleBoth, StyleColor, StyleImg, WeatherData, FStyleGuide, OnlyRouteTo, EventDetail } from "./server/server";
 import { Database } from "./types/Database";
 import { Sched } from "./types/Sched";
 type DB<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
@@ -47,8 +47,9 @@ export interface EventRoute {
     all: Res<DB<"event">[]>;
     at: [{ index: number }, Res<DB<"event">[]>];
     named: [{ name: string }, Res<DB<"event">[]>];
-    gen: [{ name: string, time: string }, Res];
+    gen: [EventDetail, Res];
     drop: [{ name: string }, Res];
+    upder: [EventDetail, Res];
 }
 export interface CookieRoute {
     getroomcookie: Res<string> | Res<{ room: string }>;
