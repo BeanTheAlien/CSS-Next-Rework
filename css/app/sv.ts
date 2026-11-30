@@ -34,18 +34,19 @@ export interface AdminRoute {
     put: [{ room: string, schedule?: Sched[] }, Res];
     drop: [{ room: string }, Res];
     ren: [{ room: string, name: string }, Res];
-    export: [{ fmt: "json" | "csv" }, Res<[DB<"sched">, DB<"users">, DB<"event">, DB<"format">, DB<"req">]>];
+    export: [{ fmt?: "json" | "csv" }, Res<[DB<"sched">, DB<"users">, DB<"event">, DB<"format">, DB<"req">]>];
 }
 export interface FormatRoute {
     peek: [{ room: string }, Res<DB<"format">>];
     put: [{ room: string, style: FStyleGuide }, Res];
     create: [{ room: string, style: FStyleGuide }, Res];
     drop: [{ room: string }, Res];
+    every: Res<DB<"format">[]>;
 }
 export interface EventRoute {
-    all: Res | Res<DB<"event">[]>;
-    at: [{ index: number }, Res | Res<DB<"event">[]>];
-    named: [{ name: string }, Res | Res<DB<"event">[]>];
+    all: Res<DB<"event">[]>;
+    at: [{ index: number }, Res<DB<"event">[]>];
+    named: [{ name: string }, Res<DB<"event">[]>];
     gen: [{ name: string, time: string }, Res];
     drop: [{ name: string }, Res];
 }

@@ -698,6 +698,11 @@ app.all("/format/drop", async (req, res) => {
     if(err) return sverr500(res, err);
     res.json({ success: true, message: `Dropped style guide for '${room}'` });
 });
+app.all("/format/every", async (req, res) => {
+    const { data, error } = await format.select();
+    if(error) return sverr500(res, error);
+    res.json({ success: true, message: data });
+});
 
 // event routes
 app.all("/event/all", async (req, res) => {

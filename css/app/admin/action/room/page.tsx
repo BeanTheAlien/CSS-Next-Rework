@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/immutability */
-import { useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import Action from "../Action";
 import { adminRoute, AdminRoute } from "@/app/sv";
 import { Sched } from "@/app/types/Sched";
@@ -10,14 +10,17 @@ export default function RoomAction() {
     const [rmMeta, setMeta] = useState<{ room: string, sched?: Sched[] }>();
     const [schedList, setSchedList] = useState<Sched[]>();
     const [partMeta, setPartMeta] = useState<Partial<Sched>>();
+    const [roomName, setRoomName] = useState<string>();
+    const style: Record<string, React.CSSProperties> = {
+        form: { padding: "10px", borderRadius: "10px" }
+    };
     const __apply = <T extends keyof Sched>(key: T, value: Sched[T]) => {
         const meta = partMeta ?? {};
         meta[key] = value;
         setPartMeta(meta);
     }
     return <Action<void> read={async () => {
-        const out = await adminRoute.json("rooms");
-        setRead(out.message);
+        setRead((await adminRoute.json("rooms")).message);
     }} write={async () => {
         if(!rmMeta) return;
         await adminRoute.json("put", {
@@ -25,9 +28,22 @@ export default function RoomAction() {
             schedule: rmMeta.sched
         });
         setMeta(undefined);
+    }} update={async () => {
+        if(!rmMeta) return;
+        await adminRoute.json("put", {
+            room: rmMeta.room,
+            schedule: rmMeta.sched
+        });
+    }} delete={async () => {
+        if(!roomName) return;
+        await adminRoute.json("drop", {
+            room: roomName
+        });
     }}>
+        <h3>Read Rooms</h3>
         <div>{read && JSON.stringify(read, null, 4)}</div>
-        <form style={{ padding: "10px", borderRadius: "10px" }} onSubmit={(e) => {
+        <h3>Write/Update Rooms + Schedules</h3>
+        <form style={style.form} onSubmit={(e) => {
             e.preventDefault();
             setMeta({ room: e.currentTarget.room.value, sched: schedList });
         }}>
@@ -56,6 +72,14 @@ export default function RoomAction() {
                 </form>
             </div>
             <button type="submit">Save Meta</button>
+        </form>
+        <h3>Drop Rooms</h3>
+        <form style={style.form} onSubmit={async (e) => {
+            e.preventDefault();
+            setRoomName(e.currentTarget.room.value);
+        }}>
+            <input type="text" placeholder="Enter room name here..." name="room"/>
+            <button type="submit">Drop Room</button>
         </form>
     </Action>
 }
