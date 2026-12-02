@@ -16,6 +16,8 @@ import { Box } from "@mui/system";
 import { ReadonlyURLSearchParams, useSearchParams } from "next/navigation";
 import { cookieMap, fmtRoute } from "./sv";
 import { Config } from "./types/Config";
+import Image from "next/image";
+import process, { createProcessor, Processor } from "./wid/processor";
 
 interface ServerMessage {
     schedule: Sched[];
@@ -101,14 +103,19 @@ export default function Home() {
                 return null;
         }
     }
+    const [proc, setProc] = useState<Processor>(createProcessor(prdNm, cd));
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setProc(createProcessor(prdNm, cd));
+    }, [prdNm, cd]);
     return <div>
         <Time schedule={sched} countdownCallback={(d) => setCD(d)} periodNameCallback={(d) => setPrdNm(d)}/>
-        {wid.map(renderWidget)}
+        {wid.map(proc)}
         <Modal sx={{ display: "flex", alignItems: "center", justifyContent: "center", overflowY: "scroll" }} open={ovr} onClose={() => setOvr(false)}>
             <Box sx={{ display: "flex", flexDirection: "column", width: "14cm", maxWidth: "90%" }}>
                 <Paper elevation={7} sx={{ display: "flex", flexDirection: "column", alignItems: "center", padding: 1, width: "100%" }}>
                     {peekLay &&
-                        ("img" in peekLay ? <img width="100%" height="100%" src={peekLay.img}/> : <></>) && 
+                        ("img" in peekLay ? <Image style={{ width: "100%", height: "100%" }} src={peekLay.img!} alt=""/> : <></>) && 
                         ("color" in peekLay ? <div style={{ width: "100%", height: "100%", backgroundColor: peekLay.color }}/> : <></>)
                     }
                     <TextField variant="filled" label="Room Name" value={room} onInput={(e) => setRoom((e.target as HTMLInputElement).value)}/>
