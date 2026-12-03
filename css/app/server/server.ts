@@ -54,6 +54,7 @@ const users = client.from("users");
 const format = client.from("format");
 const event = client.from("event");
 const esc = client.from("req");
+const wid = client.from("widget");
 
 // globals
 const schedMap: Record<string, Sched[]> = {};
@@ -769,6 +770,14 @@ app.all("/event/drop", async (req, res) => {
     const { error: err } = await event.delete().eq("name", name);
     if(err) return sverr500(res, err);
     res.json({ success: true, message: "Dropped event for name" });
+});
+
+// widget routes
+app.all("/widget/view", async (req, res) => {
+    const { room }: RRoom = req.body;
+    const { data, error } = await wid.select().eq("room", room);
+    if(error) return sverr500(res, error);
+    res.json({ success: true, message: data });
 });
 
 app.listen(port, () => {

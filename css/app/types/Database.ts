@@ -21,6 +21,7 @@ export type Database = {
           name: string
           time: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -43,6 +44,7 @@ export type Database = {
           img: string | null
           room: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -67,6 +69,7 @@ export type Database = {
           password: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -88,19 +91,20 @@ export type Database = {
           created_at: string
           id: number
           room: string
-          schedule: Json
+          schedule: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
           room: string
-          schedule: Json
+          schedule: NonNullable<Json>
         }
         Update: {
           created_at?: string
           id?: number
           room?: string
-          schedule?: Json
+          schedule?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -113,6 +117,7 @@ export type Database = {
           token: string | null
           uuid: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -128,6 +133,28 @@ export type Database = {
           password?: string
           token?: string | null
           uuid?: string
+        }
+        Relationships: []
+      }
+      widget: {
+        Row: {
+          created_at: string
+          id: number
+          room: string
+          widget: Json[]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          room: string
+          widget: Json[]
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          room?: string
+          widget?: Json[]
         }
         Relationships: []
       }
