@@ -127,6 +127,18 @@ export default function Editor() {
                                 // widgets and widget with new ID
                                 setWid(wid.map(x => x.type != elmSrc.type ? x : { ...x, id: e.currentTarget.value }));
                             }}/>
+                            <input type="number" value={elmSrc.props.width} name="width" min={0}/>
+                            <label htmlFor="width">Width</label>
+                            {/* export interface SvLayoutWidgetList {
+                                type: typeof SvLayoutWidgetTags[number];
+                                props: Props & {
+                                    text?: string;
+                                    config: Config & {
+                                        dsSecs?: boolean;
+                                        text?: string;
+                                    };
+                                };
+                            } */}
                         </div>)}
                 </div>,
                 template: <div style={{ display: "flex", justifyContent: "space-evenly", alignItems: "center" }}>
