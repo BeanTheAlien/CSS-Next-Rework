@@ -4,9 +4,18 @@ import { SvLayoutWidgetList, Template } from "@/app/server/server";
 import { fmtRoute, FormatRoute, widgetRoute, WidgetRoute } from "@/app/sv";
 import { createProcessor } from "@/app/wid/processor";
 import { useSearchParams } from "next/navigation";
-import React, { JSX } from "react";
+import React, { JSX, useRef } from "react";
 import { useEffect, useState } from "react";
+import { SvLayoutWidgetTags } from "../../server/server";
 
+function Tabs<T extends readonly string[], K extends T[number]>({ tabs, tab, map, dtab }: { tabs: T, tab: K, map: Record<K, JSX.Element>, dtab: React.Dispatch<React.SetStateAction<K>> }) {
+    return <div style={{ position: "fixed", bottom: "0px", width: "100%" }}>
+        <div style={{ display: "flex", flexDirection: "row", gap: "15px" }}>{tabs.map(x => {
+            return <span style={{ fontWeight: x == tab ? "300" : "800" }} onClick={() => dtab(x as K)}>{x}</span>
+        })}</div>
+        <div>{map[tab]}</div>
+    </div>
+}
 export default function Editor() {
     const [room, setRoom] = useState<string>();
     const param = useSearchParams();
@@ -14,7 +23,11 @@ export default function Editor() {
     const [wid, setWid] = useState<SvLayoutWidgetList[]>();
     const [amWait, setWait] = useState(false);
     const [elm, setElm] = useState<JSX.Element>();
-    const [tab, setTab] = useState<"design" | "inspector" | "template">("design");
+    const [elmSrc, setSrc] = useState<SvLayoutWidgetList>();
+    const __tabs = ["design", "inspector", "template"] as const;
+    type ETab = typeof __tabs[number];
+    const [tab, setTab] = useState<ETab>("design");
+    const [rqIns, setRqI] = useState<SvLayoutWidgetList["type"]>();
     const wids = (x: WidgetRoute["view"][1]["message"]) => x.flatMap(({ widget }) => widget);
     useEffect(() => {
         if(!room) return;
@@ -25,6 +38,12 @@ export default function Editor() {
         setWait(false);
     }, [room]);
     const proc = createProcessor(undefined, undefined);
+    const __inspect = (x: JSX.Element, src?: SvLayoutWidgetList) => {
+        setElm(x);
+        setSrc(src);
+        setTab("inspector");
+        setRqI(undefined);
+    }
     // TODO:
     // add a toolbar
     return <div>
@@ -34,19 +53,24 @@ export default function Editor() {
             </div> :
         <div>
             <div style={{ maxWidth: "80vw", maxHeight: "80vh" }} onClick={() => {
+                // clicking underlying background
+                // returns to design tab
                 setElm(undefined);
+                setSrc(undefined);
                 setTab("design");
+                setRqI(undefined);
             }}>
-                {// TODO: use React.cloneElement
-                    // and assign onClick to active elm
-                    // then show toolbar
-                }
-                {wid && wid.map(proc).filter(x => !!x).map(x => React.cloneElement(x, {
-                        onClick: () => {
-                            setElm(x);
-                            setTab("inspector");
-                        }
-                    }))}
+                {wid && wid.map(proc).filter(x => !!x).map((x, i) => {
+                        const out = React.cloneElement(x, {
+                            onClick: () => __inspect(x, wid[i])
+                        });
+                        // if the requested-to-be-inspected
+                        // inspection type matches the src
+                        // element tag type, then inspect this
+                        if(rqIns && wid[i].type == rqIns) __inspect(out, wid[i]);
+                        return out;
+                    }
+                )}
             </div>
             <button onClick={async () => {
                 if(!room) return;
@@ -72,6 +96,47 @@ export default function Editor() {
                 console.log("Downloaded design.");
             }}>Save Design</button>
             <button onClick={() => setWid(undefined)}>Unload Design</button>
+            <Tabs tabs={__tabs} tab={tab} dtab={setTab} map={{
+                design: <div>{SvLayoutWidgetTags.map(x => {
+                    const inp = useRef<HTMLInputElement>(null);
+                    return <p onClick={() => {
+                        // only request inspection when checked
+                        // (that's when it will be rendered)
+                        if(inp.current && inp.current.checked) setRqI(x)
+                    }}><input type="checkbox" checked={wid && wid.some(y => y.type == x)} onChange={(e) => {
+                        const c = e.currentTarget.checked;
+                        if(!wid) return;
+                        if(c) setWid(wid.concat({
+                            type: x,
+                            props: {
+                                id: "",
+                                config: {
+                                    bg: "#fff",
+                                    txClr: "#000"
+                                }
+                            }
+                        }));
+                        else setWid(wid.filter(y => y.type != x));
+                    }}/> {x.charAt(0).toUpperCase() + x.slice(1).toLowerCase()}</p>
+                })}</div>,
+                inspector: <div>
+                    {!elm ? "No active element. Select an element to start inspecting." :
+                        (!elmSrc ? "Inspection Error: No Widget Source for active element." : <div>
+                            <input placeholder="Element ID..." value={elmSrc.props.id} onBlur={(e) => {
+                                // overwrite old widgets with old
+                                // widgets and widget with new ID
+                                setWid(wid.map(x => x.type != elmSrc.type ? x : { ...x, id: e.currentTarget.value }));
+                            }}/>
+                        </div>)}
+                </div>,
+                template: <div style={{ display: "flex", justifyContent: "space-evenly", alignItems: "center" }}>
+                    {Object.keys(Template).map(x => {
+                        return <button style={{ fontWeight: "bold", borderRadius: "10px", backgroundColor: "#06699b" }} onClick={() => {
+                            setWid(Template[x as keyof typeof Template] as unknown as SvLayoutWidgetList[]);
+                        }}>{x.charAt(0).toUpperCase() + x.slice(1).toLowerCase()}</button>
+                    })}
+                </div>
+            }}/>
             {/**
              * TODO:
              * add different tabs

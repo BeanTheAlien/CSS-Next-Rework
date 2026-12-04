@@ -129,8 +129,9 @@ async function broadcast(room: string) {
         conMap[room].forEach(w => updateClient(w, room));
     }
 }
+export const SvLayoutWidgetTags = ["count", "date", "pdnm", "rtc", "txbox", "weather"] as const;
 export interface SvLayoutWidgetList {
-    type: "count" | "date" | "pdnm" | "rtc" | "txbox" | "weather";
+    type: typeof SvLayoutWidgetTags[number];
     props: Props & {
         text?: string;
         config: Config & {
