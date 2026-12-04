@@ -8,6 +8,22 @@ import React, { JSX, useRef } from "react";
 import { useEffect, useState } from "react";
 import { SvLayoutWidgetTags } from "../../server/server";
 
+type DeepKeyOf<T> = T extends object
+    ? { [K in keyof T]-?: K extends string ? K | DeepKeyOf<T[K]> : never }[keyof T]
+    : never;
+type DeepValueOf<T, K extends string> = T extends object
+    ? { [P in keyof T]: P extends K ? T[P] : DeepValueOf<T[P], K> }[keyof T]
+    : never;
+
+const updateDeepKey = <T,>(value: T, key: string, next: unknown): T => {
+    if(Array.isArray(value)) return value.map(child => updateDeepKey(child, key, next)) as T;
+    if(!value || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).map(([childKey, child]) => [
+        childKey,
+        childKey === key ? next : updateDeepKey(child, key, next)
+    ])) as T;
+};
+
 function Tabs<T extends readonly string[], K extends T[number]>({ tabs, tab, map, dtab }: { tabs: T, tab: K, map: Record<K, JSX.Element>, dtab: React.Dispatch<React.SetStateAction<K>> }) {
     return <div style={{ position: "fixed", bottom: "0px", width: "100%" }}>
         <div style={{ display: "flex", flexDirection: "row", gap: "15px" }}>{tabs.map(x => {
@@ -121,25 +137,28 @@ export default function Editor() {
                 })}</div>,
                 inspector: <div>
                     {!elm ? "No active element. Select an element to start inspecting." :
-                        (!elmSrc ? "Inspection Error: No Widget Source for active element." : <div>
-                            <input placeholder="Element ID..." value={elmSrc.props.id} onBlur={(e) => {
-                                // overwrite old widgets with old
-                                // widgets and widget with new ID
-                                setWid(wid.map(x => x.type != elmSrc.type ? x : { ...x, id: e.currentTarget.value }));
-                            }}/>
-                            <input type="number" value={elmSrc.props.width} name="width" min={0}/>
-                            <label htmlFor="width">Width</label>
-                            {/* export interface SvLayoutWidgetList {
-                                type: typeof SvLayoutWidgetTags[number];
-                                props: Props & {
-                                    text?: string;
-                                    config: Config & {
-                                        dsSecs?: boolean;
+                        (!elmSrc ? "Inspection Error: No Widget Source for active element." : (() => {
+                            const __change = <D extends DeepKeyOf<typeof elmSrc>>(k: D, v: DeepValueOf<typeof elmSrc, D>) => {
+                                setWid(wid.map(x => x.type != elmSrc.type ? x : updateDeepKey(x, k, v)));
+                            }
+                            return <div>
+                                <input placeholder="Element ID..." value={elmSrc.props.id} onBlur={(e) => __change("id", e.currentTarget.value)}/>
+                                <input type="number" value={elmSrc.props.width} name="width" min={0} onBlur={(e) => __change("width", Number(e.currentTarget.value))}/>
+                                <label htmlFor="width">Width</label>
+                                <input type="number" value={elmSrc.props.height} name="height" min={0} onBlur={(e) => __change("width", Number(e.currentTarget.value))}/>
+                                <label htmlFor="height">Height</label>
+                                {/* export interface SvLayoutWidgetList {
+                                    type: typeof SvLayoutWidgetTags[number];
+                                    props: Props & {
                                         text?: string;
+                                        config: Config & {
+                                            dsSecs?: boolean;
+                                            text?: string;
+                                        };
                                     };
-                                };
-                            } */}
-                        </div>)}
+                                } */}
+                            </div>
+                        })())}
                 </div>,
                 template: <div style={{ display: "flex", justifyContent: "space-evenly", alignItems: "center" }}>
                     {Object.keys(Template).map(x => {
