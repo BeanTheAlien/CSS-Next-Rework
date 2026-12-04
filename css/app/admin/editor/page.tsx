@@ -14,6 +14,7 @@ export default function Editor() {
     const [wid, setWid] = useState<SvLayoutWidgetList[]>();
     const [amWait, setWait] = useState(false);
     const [elm, setElm] = useState<JSX.Element>();
+    const [tab, setTab] = useState<"design" | "inspector" | "template">("design");
     const wids = (x: WidgetRoute["view"][1]["message"]) => x.flatMap(({ widget }) => widget);
     useEffect(() => {
         if(!room) return;
@@ -32,13 +33,19 @@ export default function Editor() {
                 <input type="text" placeholder="Enter a room..." onBlur={(e) => setRoom(e.currentTarget.value)}/>
             </div> :
         <div>
-            <div style={{ maxWidth: "80vw", maxHeight: "80vh" }}>
+            <div style={{ maxWidth: "80vw", maxHeight: "80vh" }} onClick={() => {
+                setElm(undefined);
+                setTab("design");
+            }}>
                 {// TODO: use React.cloneElement
                     // and assign onClick to active elm
                     // then show toolbar
                 }
                 {wid && wid.map(proc).filter(x => !!x).map(x => React.cloneElement(x, {
-                        onClick: () => setElm(x)
+                        onClick: () => {
+                            setElm(x);
+                            setTab("inspector");
+                        }
                     }))}
             </div>
             <button onClick={async () => {
@@ -72,6 +79,12 @@ export default function Editor() {
              * (design, inspector, templates)
              * also pop tab automatically (click project => design, active elm => inspector)
             */}
+            <div style={{ position: "fixed", bottom: "0px", width: "100%", display: "flex", gap: "15px" }}>
+                {/**
+                 * TODO: add 'Tab' component and insert here
+                 * (also highlight text if active tab)
+                 */}
+            </div>
             <div style={{ position: "fixed", width: "100%", display: "flex", justifyContent: "space-evenly", alignItems: "center" }}>
                 {Object.keys(Template).map(x => {
                     return <button style={{ fontWeight: "bold", borderRadius: "10px", backgroundColor: "#06699b" }} onClick={() => {
