@@ -4,6 +4,7 @@ import { SvLayoutWidgetList, Template } from "@/app/server/server";
 import { fmtRoute, FormatRoute, widgetRoute, WidgetRoute } from "@/app/sv";
 import { createProcessor } from "@/app/wid/processor";
 import { useSearchParams } from "next/navigation";
+import React, { JSX } from "react";
 import { useEffect, useState } from "react";
 
 export default function Editor() {
@@ -12,7 +13,7 @@ export default function Editor() {
     if(param.has("room")) setRoom(param.get("room")!);
     const [wid, setWid] = useState<SvLayoutWidgetList[]>();
     const [amWait, setWait] = useState(false);
-    const [elm, setElm] = useState();
+    const [elm, setElm] = useState<JSX.Element>();
     const wids = (x: WidgetRoute["view"][1]["message"]) => x.flatMap(({ widget }) => widget);
     useEffect(() => {
         if(!room) return;
@@ -32,13 +33,13 @@ export default function Editor() {
             </div> :
         <div>
             <div style={{ maxWidth: "80vw", maxHeight: "80vh" }}>
-                {wid && (() => {
-                    // TODO: use React.cloneElement
+                {// TODO: use React.cloneElement
                     // and assign onClick to active elm
                     // then show toolbar
-                    const prc = wid.map(proc).filter(x => !!x);
-                    return prc;
-                })()}
+                }
+                {wid && wid.map(proc).filter(x => !!x).map(x => React.cloneElement(x, {
+                        onClick: () => setElm(x)
+                    }))}
             </div>
             <button onClick={async () => {
                 if(!room) return;
@@ -64,6 +65,13 @@ export default function Editor() {
                 console.log("Downloaded design.");
             }}>Save Design</button>
             <button onClick={() => setWid(undefined)}>Unload Design</button>
+            {/**
+             * TODO:
+             * add different tabs
+             * with buttons for each tab
+             * (design, inspector, templates)
+             * also pop tab automatically (click project => design, active elm => inspector)
+            */}
             <div style={{ position: "fixed", width: "100%", display: "flex", justifyContent: "space-evenly", alignItems: "center" }}>
                 {Object.keys(Template).map(x => {
                     return <button style={{ fontWeight: "bold", borderRadius: "10px", backgroundColor: "#06699b" }} onClick={() => {
