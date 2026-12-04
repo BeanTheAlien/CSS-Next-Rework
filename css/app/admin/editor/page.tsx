@@ -12,6 +12,7 @@ export default function Editor() {
     if(param.has("room")) setRoom(param.get("room")!);
     const [wid, setWid] = useState<SvLayoutWidgetList[]>();
     const [amWait, setWait] = useState(false);
+    const [elm, setElm] = useState();
     const wids = (x: WidgetRoute["view"][1]["message"]) => x.flatMap(({ widget }) => widget);
     useEffect(() => {
         if(!room) return;
@@ -30,7 +31,15 @@ export default function Editor() {
                 <input type="text" placeholder="Enter a room..." onBlur={(e) => setRoom(e.currentTarget.value)}/>
             </div> :
         <div>
-            <div style={{ maxWidth: "80vw", maxHeight: "80vh" }}>{wid && wid.map(proc)}</div>
+            <div style={{ maxWidth: "80vw", maxHeight: "80vh" }}>
+                {wid && (() => {
+                    // TODO: use React.cloneElement
+                    // and assign onClick to active elm
+                    // then show toolbar
+                    const prc = wid.map(proc).filter(x => !!x);
+                    return prc;
+                })()}
+            </div>
             <button onClick={async () => {
                 if(!room) return;
                 setWait(true);
