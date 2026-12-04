@@ -140,7 +140,7 @@ export interface SvLayoutWidgetList {
     };
 }
 const thenWidget = (widget: SvLayoutWidgetList) => widget;
-const Template = {
+export const Template = {
     default: [
         thenWidget({
             type: "date",
