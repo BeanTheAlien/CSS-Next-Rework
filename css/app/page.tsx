@@ -77,32 +77,6 @@ export default function Home() {
         window.addEventListener("keydown", e);
         return () => window.removeEventListener("keydown", e);
     }, [ovr]);
-    function renderWidget(w: SvLayoutWidgetList, i: number) {
-        const props = { ...w.props, id: String(i) };
-        switch(w.type) {
-            case "count":
-                return <Count key={i} {...props} config={{ ...props.config, dsSecs: props.config.dsSecs ?? false }} delta={cd} prdNm={prdNm}/>;
-            case "rtc":
-                return <RTC key={i} {...props}/>;
-            case "date":
-                return <Dates key={i} {...props}/>;
-            case "pdnm":
-                return <PdNm key={i} {...props} periodName={prdNm}/>;
-            case "weather":
-                return <Weather key={i} {...props}/>;
-            case "txbox": {
-                const text = props.text ?? props.config.text;
-                if(!text) {
-                    console.error(`Textbox widget at index ${i} is missing its text`);
-                    return null;
-                }
-                return <Txbox key={i} {...props} text={text}/>;
-            }
-            default:
-                console.error(`Unsupported widget type received: ${w.type}`);
-                return null;
-        }
-    }
     const [proc, setProc] = useState<Processor>(createProcessor(prdNm, cd));
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect

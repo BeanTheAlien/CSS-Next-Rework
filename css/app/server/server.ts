@@ -139,12 +139,10 @@ export interface SvLayoutWidgetList {
         };
     };
 }
-async function updateClient(ws: WebSocket, room: string) {
-    // NOTE: current response includes generic response
-    // (sake of intellisense support)
-    const then = (wid: SvLayoutWidgetList) => wid;
-    ws.send(JSON.stringify({ schedule: schedMap[room], weather, widget: [
-        then({
+const thenWidget = (widget: SvLayoutWidgetList) => widget;
+const Template = {
+    default: [
+        thenWidget({
             type: "date",
             props: {
                 id: randomUUID(),
@@ -158,7 +156,7 @@ async function updateClient(ws: WebSocket, room: string) {
                 }
             }
         }),
-        then({
+        thenWidget({
             type: "weather",
             props: {
                 id: randomUUID(),
@@ -172,7 +170,7 @@ async function updateClient(ws: WebSocket, room: string) {
                 }
             }
         }),
-        then({
+        thenWidget({
             type: "pdnm",
             props: {
                 id: randomUUID(),
@@ -186,7 +184,7 @@ async function updateClient(ws: WebSocket, room: string) {
                 }
             }
         }),
-        then({
+        thenWidget({
             type: "txbox",
             props: {
                 id: randomUUID(),
@@ -201,7 +199,7 @@ async function updateClient(ws: WebSocket, room: string) {
                 }
             }
         }),
-        then({
+        thenWidget({
             type: "count",
             props: {
                 id: randomUUID(),
@@ -216,7 +214,7 @@ async function updateClient(ws: WebSocket, room: string) {
                 }
             }
         }),
-        then({
+        thenWidget({
             type: "rtc",
             props: {
                 id: randomUUID(),
@@ -230,7 +228,11 @@ async function updateClient(ws: WebSocket, room: string) {
                 }
             }
         })
-    ] }));
+    ]
+} as const;
+async function updateClient(ws: WebSocket, room: string) {
+    // NOTE: current response includes generic response
+    ws.send(JSON.stringify({ schedule: schedMap[room], weather, widget: Template.default }));
 }
 export interface WeatherData {
     isDaytime: boolean;
@@ -612,7 +614,7 @@ app.all("/admin/export", async (req, res) => {
     if(!validTk(req)) return unauth401(res);
     const { fmt }: { fmt?: DataFormat } = req.body;
     const fm = fmt ?? "json";
-    const out = [sched, users, format, event, esc].map(d => (fm == "csv" ? d.select().csv() : d.select()));
+    const out = [sched, users, format, event, esc, wid].map(d => (fm == "csv" ? d.select().csv() : d.select()));
     for(const _ of out) {
         const __ = await _;
         if(__.error) return sverr500(res, __.error);
@@ -772,10 +774,44 @@ app.all("/event/drop", async (req, res) => {
     res.json({ success: true, message: "Dropped event for name" });
 });
 
+export interface __Widget {
+    widget: SvLayoutWidgetList[] | keyof typeof Template;
+}
 // widget routes
 app.all("/widget/view", async (req, res) => {
     const { room }: RRoom = req.body;
     const { data, error } = await wid.select().eq("room", room);
+    if(error) return sverr500(res, error);
+    res.json({ success: true, message: data });
+});
+app.all("/widget/make", async (req, res) => {
+    const { room, widget }: RRoom & __Widget = req.body;
+    const wd = typeof widget == "string" ? Template[widget] : widget;
+    const { data, error } = await wid.select().eq("room", room);
+    if(error) return sverr500(res, error);
+    if(data.length) return res.status(409).json({ success: false, message: `Existing widgets for room (did you mean to update this resource?)` });
+    const { error: err } = await wid.insert({ room, widget: [...wd] as unknown as Json[] });
+    if(err) return sverr500(res, err);
+    res.status(201).json({ success: true, message: "Created entry"  });
+});
+app.all("/widget/dust", async (req, res) => {
+    const { room, widget }: RRoom & __Widget = req.body;
+    const wd = typeof widget == "string" ? Template[widget] : widget;
+    const { data, error } = await wid.select().eq("room", room);
+    if(error) return sverr500(res, error);
+    if(!data.length) return res.status(404).json({ success: false, message: `No widgets for room (did you mean to create this resource?)` });
+    const { error: err } = await wid.update({ widget: [...wd] as unknown as Json[] }).eq("room", room);
+    if(err) return sverr500(res, err);
+    res.status(202).json({ success: true, message: "Updated resource" });
+});
+app.all("/widget/eat", async (req, res) => {
+    const { room }: RRoom = req.body;
+    const { error } = await wid.delete().eq("room", room);
+    if(error) return sverr500(res, error);
+    res.json({ success: true, message: "Dropped resource" });
+});
+app.all("/widget/entropy", async (req, res) => {
+    const { data, error } = await wid.select();
     if(error) return sverr500(res, error);
     res.json({ success: true, message: data });
 });

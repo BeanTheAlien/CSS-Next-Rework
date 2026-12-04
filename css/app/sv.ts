@@ -1,6 +1,6 @@
 "use client";
 import { AdvancedNetMap } from "@beanthealien/net";
-import { StyleBoth, StyleColor, StyleImg, WeatherData, FStyleGuide, OnlyRouteTo, EventDetail } from "./server/server";
+import { StyleBoth, StyleColor, StyleImg, WeatherData, FStyleGuide, OnlyRouteTo, EventDetail, __Widget, SvLayoutWidgetList } from "./server/server";
 import { Database } from "./types/Database";
 import { Sched } from "./types/Sched";
 type DB<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
@@ -9,12 +9,15 @@ interface Res<T = string> {
     success: boolean;
     message: T;
 }
+interface Room {
+    room: string;
+}
 export interface Route {
     weather: { weather: WeatherData };
     roomCookie: string;
-    sched: [{ room: string }, Res<Sched[]>];
-    defweek: [{ room: string }, Res<never[]>];
-    cal: [{ room: string }, Res<never[]>];
+    sched: [Room, Res<Sched[]>];
+    defweek: [Room, Res<never[]>];
+    cal: [Room, Res<never[]>];
 }
 interface UInfo {
     email: string;
@@ -31,16 +34,16 @@ export interface AdminRoute {
     sched: [{ schedules: Sched[] }, Res];
     defweek: [{ defaultWeek: never[] }, Res];
     cal: [{ calendar: never[] }, Res];
-    put: [{ room: string, schedule?: Sched[] }, Res];
-    drop: [{ room: string }, Res];
-    ren: [{ room: string, name: string }, Res];
-    export: [{ fmt?: "json" | "csv" }, Res<[DB<"sched">, DB<"users">, DB<"event">, DB<"format">, DB<"req">]>];
+    put: [Room & { schedule?: Sched[] }, Res];
+    drop: [Room, Res];
+    ren: [Room & { name: string }, Res];
+    export: [{ fmt?: "json" | "csv" }, Res<[DB<"sched">, DB<"users">, DB<"event">, DB<"format">, DB<"req">, DB<"widget">]>];
 }
 export interface FormatRoute {
-    peek: [{ room: string }, Res<DB<"format">>];
-    put: [{ room: string, style: FStyleGuide }, Res];
-    create: [{ room: string, style: FStyleGuide }, Res];
-    drop: [{ room: string }, Res];
+    peek: [Room, Res<DB<"format">>];
+    put: [Room & { style: FStyleGuide }, Res];
+    create: [Room & { style: FStyleGuide }, Res];
+    drop: [Room, Res];
     every: Res<DB<"format">[]>;
 }
 export interface EventRoute {
@@ -52,9 +55,16 @@ export interface EventRoute {
     upder: [EventDetail, Res];
 }
 export interface CookieRoute {
-    getroomcookie: Res<string> | Res<{ room: string }>;
-    signroomcookie: [{ room: string }, never];
+    getroomcookie: Res<Room>;
+    signroomcookie: [Room, never];
     hascookie: { result: boolean };
+}
+export interface WidgetRoute {
+    view: [Room, Res<(Omit<DB<"widget">, "widget"> & { widget: SvLayoutWidgetList[] })[]>];
+    make: [Room & __Widget, Res];
+    dust: [Room & __Widget, Res];
+    eat: [Room, Res];
+    entropy: Res<DB<"widget">[]>;
 }
 export const map = new AdvancedNetMap<Route>("http://localhost:3001/");
 export const cookieMap = map.fork<CookieRoute>("cookies/");
@@ -62,3 +72,4 @@ export const usrRoute = map.fork<UserRoute>("user/");
 export const adminRoute = map.fork<AdminRoute>("admin/");
 export const fmtRoute = map.fork<FormatRoute>("format/");
 export const eventRoute = map.fork<EventRoute>("event/");
+export const widgetRoute = map.fork<WidgetRoute>("widget/");
