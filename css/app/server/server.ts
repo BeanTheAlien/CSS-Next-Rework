@@ -231,6 +231,20 @@ export const Template = {
         })
     ]
 } as const;
+interface TemplateAttribution {
+    author: string;
+    head: string;
+    body: string;
+    pre?: string;
+}
+const attrib = (att: TemplateAttribution) => att;
+export const TemplateAttrib = {
+    default: attrib({
+        author: "BeanTheAlien",
+        head: "Default",
+        body: "The default template."
+    })
+} as const;
 async function updateClient(ws: WebSocket, room: string) {
     // NOTE: current response includes generic response
     ws.send(JSON.stringify({ schedule: schedMap[room], weather, widget: Template.default }));
