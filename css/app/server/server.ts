@@ -17,6 +17,7 @@ import { randomBytes, randomUUID } from "crypto";
 import nodemailer from "nodemailer";
 import { Config } from "../types/Config";
 import { Props } from "../types/Props";
+import leven from "leven";
 config();
 
 /**
@@ -829,6 +830,16 @@ app.all("/widget/entropy", async (req, res) => {
     const { data, error } = await wid.select();
     if(error) return sverr500(res, error);
     res.json({ success: true, message: data });
+});
+var GlobalWidgetRooms: string[];
+app.all("/widget/suggest", async (req, res) => {
+    const { input }: { input: string } = req.body;
+    if(!GlobalWidgetRooms) {
+        const { data, error } = await wid.select();
+        if(error) return sverr500(res, error);
+        GlobalWidgetRooms = data.map(d => d.room);
+    }
+    res.json({ success: true, message: GlobalWidgetRooms.filter(r => leven(input, r) <= 5) });
 });
 
 app.listen(port, () => {

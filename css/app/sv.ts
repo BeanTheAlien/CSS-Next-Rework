@@ -65,6 +65,7 @@ export interface WidgetRoute {
     dust: [Room & __Widget, Res];
     eat: [Room, Res];
     entropy: Res<DB<"widget">[]>;
+    suggest: [{ input: string }, Res<string[]>];
 }
 export const map = new AdvancedNetMap<Route>("http://localhost:3001/");
 export const cookieMap = map.fork<CookieRoute>("cookies/");

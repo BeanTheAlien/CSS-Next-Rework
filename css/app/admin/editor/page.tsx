@@ -38,23 +38,34 @@ export default function Editor() {
     const param = useSearchParams();
     if(param.has("room")) setRoom(param.get("room")!);
     const [wid, setWid] = useState<SvLayoutWidgetList[]>();
+    const cache = localStorage.getItem("design-cache");
+    if(cache) {
+        setWid(JSON.parse(cache));
+        console.log("Progress restored!");
+    }
     const [amWait, setWait] = useState(false);
     const [elm, setElm] = useState<JSX.Element>();
     const [elmSrc, setSrc] = useState<SvLayoutWidgetList>();
-    const __tabs = ["design", "inspector", "template"] as const;
+    const __tabs = ["design", "inspector", "template", "retarget"] as const;
     type ETab = typeof __tabs[number];
     const [tab, setTab] = useState<ETab>("design");
     const [rqIns, setRqI] = useState<SvLayoutWidgetList["type"]>();
     const [tins, setTIns] = useState<keyof typeof Template>();
+    const [dn, setDN] = useState("Untitled Design");
+    const [editing, setEdit] = useState(false);
+    const [suggest, setSuggest] = useState<string[]>([]);
+    // const [blurEvent, setBlurEvent] = useState<React.FocusEvent<HTMLInputElement>>();
+    const roomIR = useRef<HTMLInputElement>(null);
     const wids = (x: WidgetRoute["view"][1]["message"]) => x.flatMap(({ widget }) => widget);
-    useEffect(() => {
-        if(!room) return;
-        setWait(true);
-        (async () => {
-            setWid(wids((await widgetRoute.json("view", { room })).message));
-        })();
-        setWait(false);
-    }, [room]);
+    // FIX: move this to dedicated loading button
+    // useEffect(() => {
+    //     if(!room) return;
+    //     setWait(true);
+    //     (async () => {
+    //         setWid(wids((await widgetRoute.json("view", { room })).message));
+    //     })();
+    //     setWait(false);
+    // }, [room]);
     const proc = createProcessor(undefined, undefined);
     const __inspect = (x: JSX.Element, src?: SvLayoutWidgetList) => {
         setElm(x);
@@ -62,15 +73,60 @@ export default function Editor() {
         setTab("inspector");
         setRqI(undefined);
     }
-    // TODO:
-    // add a toolbar
+    const __widStr = (space = 4) => JSON.stringify(wid ?? [], null, space);
+    useEffect(() => {
+        // store progress if page refreshes
+        localStorage.setItem("design-cache", __widStr(0));
+    }, [wid]);
+    useEffect(() => {
+        if(!room) return;
+        (async () => {
+            setSuggest((await widgetRoute.json("suggest", { input: room })).message);
+        })();
+    }, [room]);
+    const roomTargeter = <div>
+        <input placeholder="Enter room name..." onBlur={(e) => setRoom(e.currentTarget.value)} ref={roomIR}/>
+        {suggest.length && <p style={{ fontSize: "10px", color: "lightgray" }}><span>Did you mean {suggest.map(x => <span style={{
+            textDecoration: "underline",
+            color: "#006faf"
+        }} onClick={() => {
+            if(!roomIR.current) return;
+            roomIR.current.value = x;
+        }} key={x}>{x}</span>)}?</span></p>}
+        <button onClick={async () => {
+            if(!room) return;
+            setWait(true);
+            setWid(wids((await widgetRoute.json("view", { room })).message));
+            setWait(false);
+        }}>Load Design</button>
+    </div>
     return <div>
         {!wid ? <div>
                 <p>No widgets available. You might need to enter a room.</p>
-                <input type="text" placeholder="Enter a room..." onBlur={(e) => setRoom(e.currentTarget.value)}/>
-                Or, <button onClick={() => setWid([])}>Start An Empty Design</button>
+                <input placeholder="Enter room name..." onBlur={(e) => setRoom(e.currentTarget.value)} ref={roomIR}/>
+                {suggest.length && <p style={{ fontSize: "10px", color: "lightgray" }}><span>Did you mean {suggest.map(x => <a onClick={() => {
+                    if(!roomIR.current) return;
+                    roomIR.current.value = x;
+                }} key={x}>{x}</a>)}?</span></p>}
+                <button onClick={async () => {
+                    if(!room) return;
+                    setWait(true);
+                    setWid(wids((await widgetRoute.json("view", { room })).message));
+                    setWait(false);
+                }}>Load Design</button>
+                <p>Or, <button onClick={() => setWid([])}>Start An Empty Design</button></p>
             </div> :
         <div>
+            <div style={{ position: "fixed", top: "10px" }}>
+                {!editing ? <h3 onClick={() => {
+                    if(room) return;
+                    setEdit(true);
+                }}>{room ? `Room ${room}'s Design` : dn}</h3> : <input value={dn} placeholder="Untitled Design" onBlur={(e) => {
+                    const v = e.currentTarget.value;
+                    setDN(!v.trim().length ? "Untitled Design" : v);
+                    setEdit(false);
+                }}/>}
+            </div>
             <div style={{ maxWidth: "80vw", maxHeight: "80vh" }} onClick={() => {
                 // clicking underlying background
                 // returns to design tab
@@ -105,11 +161,11 @@ export default function Editor() {
             }}>Upload (Update)</button>
             <button onClick={() => {
                 setWait(true);
-                const url = URL.createObjectURL(new Blob([JSON.stringify(wid, null, 4)], { type: "application/json" }));
-                const elm = document.createElement("a");
-                elm.href = url;
-                elm.download = "design.json";
-                elm.click();
+                const url = URL.createObjectURL(new Blob([__widStr()], { type: "application/json" }));
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${room ? `room${room}-design` : dn}.json`;
+                a.click();
                 URL.revokeObjectURL(url);
                 setWait(false);
                 console.log("Downloaded design.");
@@ -181,6 +237,10 @@ export default function Editor() {
                                 </div>
                             </div>
                         }
+                </div>,
+                retarget: <div>
+                    <p>Active: {room ?? "<No Target>"}</p>
+                    <button>Retarget</button>
                 </div>
             }}/>
         </div>}
