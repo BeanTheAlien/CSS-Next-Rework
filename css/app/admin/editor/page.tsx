@@ -56,6 +56,7 @@ export default function Editor() {
     const [suggest, setSuggest] = useState<string[]>([]);
     // const [blurEvent, setBlurEvent] = useState<React.FocusEvent<HTMLInputElement>>();
     const roomIR = useRef<HTMLInputElement>(null);
+    const [showTg, setSTG] = useState(false);
     const wids = (x: WidgetRoute["view"][1]["message"]) => x.flatMap(({ widget }) => widget);
     // FIX: move this to dedicated loading button
     // useEffect(() => {
@@ -99,21 +100,11 @@ export default function Editor() {
             setWid(wids((await widgetRoute.json("view", { room })).message));
             setWait(false);
         }}>Load Design</button>
-    </div>
+    </div>;
     return <div>
         {!wid ? <div>
                 <p>No widgets available. You might need to enter a room.</p>
-                <input placeholder="Enter room name..." onBlur={(e) => setRoom(e.currentTarget.value)} ref={roomIR}/>
-                {suggest.length && <p style={{ fontSize: "10px", color: "lightgray" }}><span>Did you mean {suggest.map(x => <a onClick={() => {
-                    if(!roomIR.current) return;
-                    roomIR.current.value = x;
-                }} key={x}>{x}</a>)}?</span></p>}
-                <button onClick={async () => {
-                    if(!room) return;
-                    setWait(true);
-                    setWid(wids((await widgetRoute.json("view", { room })).message));
-                    setWait(false);
-                }}>Load Design</button>
+                {roomTargeter}
                 <p>Or, <button onClick={() => setWid([])}>Start An Empty Design</button></p>
             </div> :
         <div>
@@ -170,7 +161,14 @@ export default function Editor() {
                 setWait(false);
                 console.log("Downloaded design.");
             }}>Save Design</button>
+            <button onClick={async () => {
+                if(!room) return;
+                setWait(true);
+                await widgetRoute.json("eat", { room });
+                setWait(false);
+            }}>Delete Design</button>
             <button onClick={() => setWid(undefined)}>Unload Design</button>
+            <Cat apd={false} show={amWait}/>
             <Tabs tabs={__tabs} tab={tab} dtab={setTab} map={{
                 design: <div>{SvLayoutWidgetTags.map(x => {
                     const inp = <input type="checkbox" checked={wid && wid.some(y => y.type == x)} onChange={(e) => {
@@ -240,10 +238,10 @@ export default function Editor() {
                 </div>,
                 retarget: <div>
                     <p>Active: {room ?? "<No Target>"}</p>
-                    <button>Retarget</button>
+                    <button onClick={() => setSTG(!showTg)}>{!showTg ? "Start" : "Stop"} Retargeting</button>
+                    {showTg && roomTargeter}
                 </div>
             }}/>
         </div>}
-        <Cat apd={false} show={amWait}/>
     </div>
 }
