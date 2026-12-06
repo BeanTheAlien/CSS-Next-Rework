@@ -28,7 +28,7 @@ interface ServerMessage {
 export default function Home() {
     const [room, setRoom] = useState("");
     const [peekLay, setPeek] = useState<FStyleGuide>();
-    const searchParams = useSearchParams();
+    const [searchParams, setSP] = useState<ReadonlyURLSearchParams>();
     async function initRoom(param: ReadonlyURLSearchParams) {
         if(param.has("room")) return param.get("room")!;
         if(!(await cookieMap.json("hascookie")).result) return;
@@ -39,6 +39,7 @@ export default function Home() {
     useEffect(() => {
         if(room.length) return;
         (async () => {
+            if(!searchParams) return;
             const res = await initRoom(searchParams);
             if(res) setRoom(res);
         })();

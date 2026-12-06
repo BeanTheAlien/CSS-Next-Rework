@@ -50,11 +50,11 @@ export default function Weather({ id, row, col, width, height, config }: Props):
     const [cheight, setHeight] = useState(height ?? 1);
     useEffect(() => {
         // no requery
-        // if(data) return;
+        if(data) return;
         // send request via @beanthealien/net
         // (mapping defined in ../sv.ts)
         // TODO: weather not working???
-        (async () => setData(data ?? (await map.json("weather")).weather))();
+        (async () => setData((await map.json("weather")).weather))();
     }, []);
     useEffect(() => {
         console.log(data);

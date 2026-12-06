@@ -13,11 +13,13 @@ import { Database, Json } from "../types/Database";
 import UnexpectedResponseError from "../errors/UnexpectedResponseError";
 import * as Schedule from "node-schedule";
 import { WebSocketServer, WebSocket } from "ws";
-import { randomBytes, randomUUID } from "crypto";
+import { randomBytes } from "crypto";
 import nodemailer from "nodemailer";
-import { Config } from "../types/Config";
-import { Props } from "../types/Props";
 import leven from "leven";
+import { Template } from "../wid/widget-data";
+import type { SvLayoutWidgetList } from "../wid/widget-data";
+export { SvLayoutWidgetTags, Template, TemplateAttrib } from "../wid/widget-data";
+export type { SvLayoutWidgetList } from "../wid/widget-data";
 config();
 
 /**
@@ -32,7 +34,7 @@ const secret = process.env.secret!;
 
 const app = express();
 app.use(cors({
-    origin: "http://localhost:3000/*",
+    origin: "http://localhost:3000",
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"]
@@ -130,122 +132,6 @@ async function broadcast(room: string) {
         conMap[room].forEach(w => updateClient(w, room));
     }
 }
-export const SvLayoutWidgetTags = ["count", "date", "pdnm", "rtc", "txbox", "weather"] as const;
-export interface SvLayoutWidgetList {
-    type: typeof SvLayoutWidgetTags[number];
-    props: Props & {
-        text?: string;
-        config: Config & {
-            dsSecs?: boolean;
-            text?: string;
-        };
-    };
-}
-const thenWidget = (widget: SvLayoutWidgetList) => widget;
-export const Template = {
-    default: [
-        thenWidget({
-            type: "date",
-            props: {
-                id: randomUUID(),
-                row: 8,
-                col: 7,
-                width: 2,
-                height: 1,
-                config: {
-                    bg: "#000",
-                    txClr: "#5200ff"
-                }
-            }
-        }),
-        thenWidget({
-            type: "weather",
-            props: {
-                id: randomUUID(),
-                row: 3,
-                col: 9,
-                width: 3,
-                height: 5,
-                config: {
-                    bg: "#9ca0ff",
-                    txClr: "#fff"
-                }
-            }
-        }),
-        thenWidget({
-            type: "pdnm",
-            props: {
-                id: randomUUID(),
-                row: 1,
-                col: 1,
-                width: 14,
-                height: 1,
-                config: {
-                    bg: "#ff5858",
-                    txClr: "#fff"
-                }
-            }
-        }),
-        thenWidget({
-            type: "txbox",
-            props: {
-                id: randomUUID(),
-                row: 3,
-                col: 13,
-                width: 2,
-                height: 4,
-                config: {
-                    bg: "#fff",
-                    txClr: "#000",
-                    text: "hello biden"
-                }
-            }
-        }),
-        thenWidget({
-            type: "count",
-            props: {
-                id: randomUUID(),
-                row: 6,
-                col: 1,
-                width: 7,
-                height: 2,
-                config: {
-                    bg: "#a46f6f",
-                    txClr: "#000",
-                    dsSecs: true
-                }
-            }
-        }),
-        thenWidget({
-            type: "rtc",
-            props: {
-                id: randomUUID(),
-                row: 3,
-                col: 1,
-                width: 7,
-                height: 2,
-                config: {
-                    bg: "#5cc4ff",
-                    txClr: "#000"
-                }
-            }
-        })
-    ]
-} as const;
-interface TemplateAttribution {
-    author: string;
-    head: string;
-    body: string;
-    pre?: string;
-}
-const attrib = (att: TemplateAttribution) => att;
-export const TemplateAttrib = {
-    default: attrib({
-        author: "BeanTheAlien",
-        head: "Default",
-        body: "The default template."
-    })
-} as const;
 async function updateClient(ws: WebSocket, room: string) {
     // NOTE: current response includes generic response
     ws.send(JSON.stringify({ schedule: schedMap[room], weather, widget: Template.default }));
@@ -303,6 +189,7 @@ async function getCurrentWeather(callback: (data: WeatherData) => void) {
         console.error(e);
     }
 }
+getCurrentWeather(() => {});
 async function getRoomList() {
     return (await sched.select()).data?.map(x => x.room);
 }
@@ -670,10 +557,10 @@ app.all("/cal", async (req, res) => {
     return await __getSched(req, res, "calendar");
 });
 app.all("/weather", (req, res) => {
-    res.send({ weather });
+    res.json({ weather });
 });
 app.all("/cookies/hascookie", (req, res) => {
-    res.send({ result: !!req.cookies.room });
+    res.json({ result: !!req.cookies.room });
 });
 app.all("/cookies/getroomcookie", (req, res) => {
     if(!req.cookies.room) return res.status(403).json({ success: false, message: "No cookie exists" });
