@@ -22,8 +22,8 @@ export default function process(w: SvLayoutWidgetList, i: number, prdNm: PName |
         case "weather":
             return <Weather key={i} {...props}/>;
         case "txbox": {
-            const text = props.text ?? props.config.text;
-            if(!text) {
+            const text = props.text?.length ? props.text : props.config.text ?? props.text;
+            if(typeof text !== "string") {
                 console.error(`Textbox widget at index ${i} is missing its text`);
                 return null;
             }

@@ -67,24 +67,24 @@
 
 .canvasArea {
   display: flex;
+  flex-direction: column;
   flex: 1 1 auto;
   min-height: 18rem;
-  align-items: center;
-  justify-content: center;
   overflow: auto;
-  padding: clamp(1rem, 3vw, 2.5rem);
+  padding: 0;
 }
 
 .canvas {
-  display: grid;
-  grid-template-columns: repeat(16, minmax(0, 1fr));
-  grid-template-rows: repeat(9, minmax(0, 1fr));
-  gap: clamp(0.25rem, 0.8vw, 0.75rem);
-  width: min(100%, 1280px, max(0px, calc((100dvh - 19rem) * 16 / 9)));
-  aspect-ratio: 16 / 9;
-  border: 1px solid #292929;
-  border-radius: 0.75rem;
-  background: #101010;
+  display: block;
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 18rem;
+  border: 1px solid #282828;
+  background: #0c0c0c;
+}
+
+.canvas :global(.MuiPaper-root) {
+  min-height: 1rem;
 }
 
 .dock {
@@ -204,7 +204,6 @@
 
   .canvasArea {
     min-height: 14rem;
-    padding: 1rem;
   }
 
   .templateDetails {

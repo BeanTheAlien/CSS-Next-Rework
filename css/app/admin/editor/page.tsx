@@ -91,7 +91,6 @@ function EditorContent() {
                 setWid(parsed as SvLayoutWidgetList[]);
                 console.log("Progress restored!");
             }
-
         } catch(error) {
             console.error("Unable to restore the saved design.", error);
         } finally {
@@ -137,7 +136,7 @@ function EditorContent() {
                 {!editing ? <h1 className={styles.title} onClick={() => {
                     if(room) return;
                     setEdit(true);
-                }}>{room ? `Room ${room}'s Design` : dn}</h1> : <input className={styles.titleInput} value={dn} placeholder="Untitled Design" onBlur={(e) => {
+                }}>{room ? `Room ${room}'s Design` : dn}</h1> : <input className={styles.titleInput} value={dn} defaultValue={dn} placeholder="Untitled Design" onBlur={(e) => {
                     const v = e.currentTarget.value;
                     setDN(!v.trim().length ? "Untitled Design" : v);
                     setEdit(false);
@@ -211,18 +210,20 @@ function EditorContent() {
                             type: x,
                             props: {
                                 id: "",
+                                text: "",
                                 config: {
                                     bg: "#fff",
-                                    txClr: "#000"
+                                    txClr: "#000",
+                                    text: ""
                                 }
                             }
                         }));
                         else setWid(wid.filter(y => y.type != x));
-                    }}/>
+                    }} onClick={(e) => e.stopPropagation()}/>
                     return <label className={styles.widgetToggle} onClick={() => {
                         // only request inspection when checked
                         // (that's when it will be rendered)
-                        if(inp.props.checked) setRqI(x)
+                        if(inp.props.checked) setRqI(x);
                     }} key={x}>{inp} {x.charAt(0).toUpperCase() + x.slice(1).toLowerCase()}</label>
                 })}</div>,
                 inspector: <div>
@@ -232,7 +233,7 @@ function EditorContent() {
                                 setWid(wid.map(x => x.type != elmSrc.type ? x : updateDeepKey(x, k, v)));
                             }
                             return <div className={styles.inspector}>
-                                <input placeholder="Element ID..." value={elmSrc.props.id} onBlur={(e) => __change("id", e.currentTarget.value)}/>
+                                <input placeholder="Element ID..." value={elmSrc.props.id} defaultValue={elmSrc.props.id} onBlur={(e) => __change("id", e.currentTarget.value)}/>
                                 <input type="number" value={elmSrc.props.width} name="width" min={0} onBlur={(e) => __change("width", Number(e.currentTarget.value))}/>
                                 <label htmlFor="width">Width</label>
                                 <input type="number" value={elmSrc.props.height} name="height" min={0} onBlur={(e) => __change("width", Number(e.currentTarget.value))}/>
@@ -241,9 +242,9 @@ function EditorContent() {
                                 <label htmlFor="row">Rows</label>
                                 <input type="number" value={elmSrc.props.col} name="col" min={0} onBlur={(e) => __change("col", Number(e.currentTarget.value))}/>
                                 <label htmlFor="col">Columns</label>
-                                <input type="color" value={elmSrc.props.config.txClr} name="txclr" onBlur={(e) => __change("txClr", e.currentTarget.value)}/>
+                                <input type="color" value={elmSrc.props.config.txClr} name="txclr" onChange={(e) => __change("txClr", e.currentTarget.value)}/>
                                 <label htmlFor="txclr">Text Color</label>
-                                <input type="color" value={elmSrc.props.config.bg} name="bg" onBlur={(e) => __change("bg", e.currentTarget.value)}/>
+                                <input type="color" value={elmSrc.props.config.bg} name="bg" onChange={(e) => __change("bg", e.currentTarget.value)}/>
                                 <label htmlFor="bg">Background Color</label>
                                 {elmSrc.type == "txbox" && <input placeholder="Textbox text..." value={elmSrc.props.config.text} name="tx" onBlur={(e) => __change("text", e.currentTarget.value)}/>}
                             </div>
