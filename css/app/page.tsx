@@ -17,7 +17,7 @@ import { ReadonlyURLSearchParams, useSearchParams } from "next/navigation";
 import { cookieMap, fmtRoute } from "./sv";
 import { Config } from "./types/Config";
 import Image from "next/image";
-import process, { createProcessor, Processor } from "./wid/processor";
+import { createProcessor, Processor } from "./wid/processor";
 
 interface ServerMessage {
     schedule: Sched[];
@@ -77,10 +77,10 @@ export default function Home() {
         window.addEventListener("keydown", e);
         return () => window.removeEventListener("keydown", e);
     }, [ovr]);
-    const [proc, setProc] = useState<Processor>(createProcessor(prdNm, cd));
+    const [proc, setProc] = useState<Processor>(() => createProcessor(prdNm, cd));
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setProc(createProcessor(prdNm, cd));
+        setProc(() => createProcessor(prdNm, cd));
     }, [prdNm, cd]);
     return <div>
         <Time schedule={sched} countdownCallback={(d) => setCD(d)} periodNameCallback={(d) => setPrdNm(d)}/>
