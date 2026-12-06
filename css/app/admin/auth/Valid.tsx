@@ -1,3 +1,4 @@
+"use client";
 import { usrRoute } from "@/app/sv";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -12,7 +13,7 @@ import { useEffect, useState } from "react";
 export default function Valid({ children, other }: { children: React.ReactElement, other?: string }) {
     const [ok, setOk] = useState<boolean>();
     useEffect(() => {
-        (async () => setOk((await usrRoute.json("amok")).ok));
+        (async () => setOk((await usrRoute.json("amok")).ok))();
     }, []);
     if(typeof ok == "undefined") return <div>
         Waiting for auth response

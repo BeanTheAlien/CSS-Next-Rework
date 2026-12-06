@@ -32,7 +32,7 @@ const secret = process.env.secret!;
 
 const app = express();
 app.use(cors({
-    origin: "http://localhost:3000",
+    origin: "http://localhost:3000/*",
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"]
@@ -375,7 +375,8 @@ function decode(jwtString: string) {
     return jwt.verify(jwtString, secret);
 }
 function getUser(req: Request) {
-    return decode(req.cookies.token);
+    // FIX: ensure cookie exists
+    return req.cookies.token && decode(req.cookies.token);
 }
 function validTk(req: Request) {
     return !!getUser(req);
@@ -416,16 +417,24 @@ function sverr500(res: Response, error: Error) {
 // --- UPDATE THIS TO INCLUDE MORE ONLY-ROUTE-TO ADDRESSES ---
 type __AuthEmailStubs = "goldstein" | "hoersten" | "hader" | "drop";
 export type OnlyRouteTo = __AuthEmailStubs | __AuthEmailStubs[];
+type SignUpDomain = "localhost" | "site";
 // user subsystem
 // signup
 app.all("/user/signup", async (req, res) => {
-    const { email, password, only }: UserInfo & { only?: OnlyRouteTo } = req.body;
+    const { email, password, only, domain }: UserInfo & { only?: OnlyRouteTo, domain?: SignUpDomain } = req.body;
     // if a user exists, throw 409 (Conflict)
     // (prior to insert throwing on unique)
     if(await hasUsr(email)) return res.status(409).json({ success: false, message: `A user with the name '${email}' already exists` });
-    // short-life token
-    const token = genTk("3H");
-    const coreURI = "https://placeholder.com/admin/escalate?email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}&token=${encodeURIComponent(token)}";
+    // Keep approval links valid for the same eight-week window as user sessions.
+    const token = genTk("8W");
+    // domain, swap between
+    // localhost:3000 (dev) and the website
+    // FIX: change 3001 => 3000 (dev)
+    const dom = (domain ?? "localhost") == "localhost" ? "http://localhost:3000" : "https://placeholder.com";
+    // FIX: use secret password
+    const pass = bcrypt.hashSync(password, 10);
+    // FIX: make template string to call encodeURIComponent
+    const coreURI = `${dom}/admin/escalate?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
     // if the 'drop' value is included
     // then intentionally break
     // (drop request before further action is taken)
@@ -467,7 +476,7 @@ app.all("/user/signup", async (req, res) => {
         emailReject: mail.rejected,
         response: mail.response
     } });
-    const { error } = await esc.insert({ email, password: bcrypt.hashSync(password, 10), token });
+    const { error } = await esc.insert({ email, password: pass, token });
     if(error) return sverr500(res, error);
     // 201 (Created)
     res.status(201).json({ success: true, message: "Successfully signed up" });
@@ -489,7 +498,7 @@ app.all("/user/signin", async (req, res) => {
 });
 // validate token
 app.all("/user/amok", async (req, res) => {
-    res.send({ ok: validTk(req) });
+    res.json({ ok: req.cookies.token && validTk(req) });
 });
 
 function unauth401(res: Response) {
@@ -605,19 +614,26 @@ app.all("/admin/ren", async (req, res) => {
     res.status(205).json({ success: true, message: `Room changed from '${room}' => '${name}'` });
 });
 app.all("/admin/escalate", async (req, res) => {
-    if(!validTk(req)) return unauth401(res);
-    const { email, password, token, method }: UserInfo & { token: string, method: "accept" | "deny" } = req.body;
+    //if(!validTk(req)) return unauth401(res);
+    const { email, token, method } = req.body ?? {};
+    if(typeof email !== "string" || typeof token !== "string" || (method !== "accept" && method !== "deny")) {
+        return res.status(400).json({ success: false, message: "Invalid signup escalation request" });
+    }
     // validate escalation
     const { data, error } = await esc.select().eq("email", email);
     if(error) return sverr500(res, error);
     if(!data.length) return res.status(400).json({ success: false, message: "No escalated user found" });
-    const tv = jwt.verify(data[0].token, secret);
-    const tv2 = jwt.verify(token, secret);
-    if(!tv || !tv2) return res.status(405).json({ success: false, message: "Cannot validate user token" });
-    if(!bcrypt.compareSync(password, data[0].password)) return res.status(424).json({ success: false, message: "Invalid password input" });
+    if(data[0].token != token) return res.status(405).json({ success: false, message: "Cannot validate user token" });
+    try {
+        jwt.verify(token, secret);
+    } catch(error) {
+        if(error instanceof jwt.TokenExpiredError) return res.status(410).json({ success: false, message: "Signup approval link has expired. Submit a new signup request." });
+        if(error instanceof jwt.JsonWebTokenError) return res.status(405).json({ success: false, message: "Cannot validate user token" });
+        throw error;
+    }
     const { error: derr } = await esc.delete().eq("email", email);
     if(derr) return sverr500(res, derr);
-    if(method == "deny") return res.status(204).json({ success: true, message: "Denied user signup" });
+    if(method == "deny") return res.status(200).json({ success: true, message: "Denied user signup" });
     const tk = genTk();
     const { error: err } = await users.insert({ email: data[0].email, password: data[0].password, token: tk });
     if(err) return sverr500(res, err);

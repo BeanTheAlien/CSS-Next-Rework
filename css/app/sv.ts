@@ -38,6 +38,7 @@ export interface AdminRoute {
     drop: [Room, Res];
     ren: [Room & { name: string }, Res];
     export: [{ fmt?: "json" | "csv" }, Res<[DB<"sched">, DB<"users">, DB<"event">, DB<"format">, DB<"req">, DB<"widget">]>];
+    escalate: [{ email: string, token: string, method: "accept" | "deny" }, Res];
 }
 export interface FormatRoute {
     peek: [Room, Res<DB<"format">>];

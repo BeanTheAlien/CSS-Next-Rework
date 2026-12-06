@@ -1,3 +1,4 @@
+"use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 import Cat from "@/app/anim/Cat";
 import { SvLayoutWidgetList, Template, TemplateAttrib } from "@/app/server/server";
