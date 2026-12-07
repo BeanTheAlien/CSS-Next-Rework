@@ -1,12 +1,13 @@
 import type { Props } from "../types/Props";
 import type { Config } from "../types/Config";
 
-export const SvLayoutWidgetTags = ["count", "date", "pdnm", "rtc", "txbox", "weather"] as const;
+export const SvLayoutWidgetTags = ["count", "date", "pdnm", "rtc", "txbox", "weather", "events"] as const;
 
 export interface SvLayoutWidgetList {
     type: typeof SvLayoutWidgetTags[number];
     props: Props & {
         text?: string;
+        lim?: number;
         config: Config & {
             dsSecs?: boolean;
             text?: string;

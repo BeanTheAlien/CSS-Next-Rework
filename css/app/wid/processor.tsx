@@ -7,6 +7,7 @@ import Txbox from "./Txbox";
 import Weather from "./Weather";
 import { PName } from "../types/PName";
 import { JSX } from "react/jsx-runtime";
+import Events from "./Events";
 
 export default function process(w: SvLayoutWidgetList, i: number, prdNm: PName | undefined, cd: number | undefined) {
     const props = { ...w.props, id: String(i) };
@@ -23,12 +24,14 @@ export default function process(w: SvLayoutWidgetList, i: number, prdNm: PName |
             return <Weather key={i} {...props}/>;
         case "txbox": {
             const text = props.text?.length ? props.text : props.config.text ?? props.text;
-            if(typeof text !== "string") {
+            if(typeof text != "string") {
                 console.error(`Textbox widget at index ${i} is missing its text`);
                 return null;
             }
             return <Txbox key={i} {...props} text={text}/>;
         }
+        case "events":
+            return <Events key={i} {...props} lim={w.props.lim}/>
         default:
             console.error(`Unsupported widget type received: ${w.type}`);
             return null;
